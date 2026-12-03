@@ -1,13 +1,24 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { FileText } from "lucide-react";
 import { RoleGate } from "@/components/RoleGate";
+import { EmptyState } from "@/components/EmptyState";
 
 export const Route = createFileRoute("/_authenticated/my-applications")({
-  head: () => ({ meta: [{ title: "My applications — EWork" }, { name: "description", content: "Track your job applications in EWork." }, { property: "og:title", content: "My applications — EWork" }, { property: "og:description", content: "Track your job applications in EWork." }] }),
+  head: () => ({
+    meta: [
+      { title: "My applications — EWork" },
+      { name: "description", content: "Track your job applications in EWork." },
+      { property: "og:title", content: "My applications — EWork" },
+      { property: "og:description", content: "Track your job applications in EWork." },
+    ],
+  }),
   component: () => (
     <RoleGate allow={["job_seeker"]}>
-      <h1 className="text-xl font-semibold tracking-tight">My applications</h1>
-      <p className="mt-1 text-sm text-muted-foreground">Your applications will appear here.</p>
-      <div className="mt-6 rounded-lg border border-dashed p-8 text-center text-sm text-muted-foreground">Coming soon</div>
+      <EmptyState
+        icon={FileText}
+        title="Your job search, all in one place"
+        description="Your applications and their latest progress will appear here."
+      />
     </RoleGate>
   ),
 });
