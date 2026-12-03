@@ -10,6 +10,8 @@ export const Route = createFileRoute("/_authenticated/board")({
       { name: "description", content: "View your EWork hiring pipeline." },
       { property: "og:title", content: "Board — EWork" },
       { property: "og:description", content: "View your EWork hiring pipeline." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
   component: () => (

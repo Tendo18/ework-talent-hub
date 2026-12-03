@@ -1,7 +1,7 @@
-# EWork visual redesign
+# EWork Jobs page
 
-- [x] Define the shared light-mode design tokens, fonts, role badges, and pipeline colors.
-- [x] Redesign the login page without changing authentication behavior.
-- [x] Build the responsive sidebar app shell and user menu.
-- [x] Add Board and Users routes and polished empty states.
-- [x] Verify public routing, responsive login layouts, role navigation rules, and preview health.
+- [ ] Build RLS-backed job listing, live-only default, retired toggle, and admin owner display.
+- [ ] Add create/edit dialog with local end-of-day deadlines and close/reopen actions.
+- [ ] Add loading, empty, and save-error states using existing design tokens.
+- [ ] Use one role-display helper and Candidate wording without changing role checks.
+- [ ] Test rules and inspect preview health; signed-in verification requires an unavailable user-managed session.

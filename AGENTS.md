@@ -28,3 +28,7 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+- Jobs data uses authenticated TanStack server functions with the user's bearer token and existing RLS, never owner-filtered queries or privileged clients, so recruiters and admins inherit database visibility.
+- Jobs list filters and pagination live in route search parameters; Query caches are scoped by signed-in identity to prevent cross-account data reuse.
+- Job deadlines are converted to local end-of-day in the browser before serialization; editing an unchanged deadline preserves its stored instant across timezones.

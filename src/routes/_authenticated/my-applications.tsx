@@ -10,6 +10,8 @@ export const Route = createFileRoute("/_authenticated/my-applications")({
       { name: "description", content: "Track your job applications in EWork." },
       { property: "og:title", content: "My applications — EWork" },
       { property: "og:description", content: "Track your job applications in EWork." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
   component: () => (

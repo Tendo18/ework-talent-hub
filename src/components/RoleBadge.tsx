@@ -1,5 +1,5 @@
 import { Badge } from "@/components/ui/badge";
-import { ROLE_LABEL, type Role } from "@/lib/auth";
+import { roleDisplayLabel, type Role } from "@/lib/auth";
 import { cn } from "@/lib/utils";
 
 const roleStyles: Record<Role, string> = {
@@ -19,7 +19,7 @@ export function RoleBadge({ role, className }: { role: Role; className?: string 
       )}
     >
       <span className="size-1.5 rounded-full bg-current" aria-hidden="true" />
-      {ROLE_LABEL[role]}
+      {roleDisplayLabel(role)}
     </Badge>
   );
 }

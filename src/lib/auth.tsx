@@ -5,7 +5,11 @@ import { supabase } from "@/integrations/supabase/client";
 export type Role = "admin" | "recruiter" | "job_seeker";
 export type Profile = { id: string; email: string; full_name: string | null; company: string | null; role: Role };
 
-export const ROLE_LABEL: Record<Role, string> = { admin: "Admin", recruiter: "Recruiter", job_seeker: "Job seeker" };
+const ROLE_LABEL: Record<Role, string> = { admin: "Admin", recruiter: "Recruiter", job_seeker: "Candidate" };
+
+export function roleDisplayLabel(role: Role): string {
+  return ROLE_LABEL[role];
+}
 
 export function homeForRole(role: Role): "/jobs" | "/my-applications" {
   return role === "job_seeker" ? "/my-applications" : "/jobs";
