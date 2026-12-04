@@ -1,4 +1,4 @@
-import { createFileRoute, useNavigate, useRouter } from "@tanstack/react-router";
+import { createFileRoute, useNavigate, useRouter, type ErrorComponentProps, type SearchSchemaInput } from "@tanstack/react-router";
 import { useMutation, useQueryClient, useSuspenseQuery, useQueryErrorResetBoundary } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useState } from "react";
@@ -23,7 +23,7 @@ import { setJobStatus } from "@/lib/jobs.functions";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/_authenticated/jobs")({
-  validateSearch: (search: Record<string, unknown>) => ({
+  validateSearch: (search: SearchSchemaInput & { showRetired?: unknown; page?: unknown }) => ({
     showRetired: search["showRetired"] === true || search["showRetired"] === "true",
     page: Math.min(100000, Math.max(1, Math.floor(Number(search["page"]) || 1))),
   }),
@@ -48,11 +48,11 @@ export const Route = createFileRoute("/_authenticated/jobs")({
   component: JobsPage,
 });
 
-function JobsError({ error }: { error: Error }) {
+function JobsError({ error }: ErrorComponentProps) {
   const router = useRouter();
   const queryClient = useQueryClient();
   const boundary = useQueryErrorResetBoundary();
-  return <ErrorBox title="Couldn't load jobs" message={error.message} action={<Button onClick={async () => { boundary.reset(); await queryClient.resetQueries({ queryKey: ["jobs"] }); await router.invalidate(); }}><RotateCcw className="size-4" />Try again</Button>} />;
+  return <ErrorBox title="Couldn't load jobs" message={error instanceof Error ? error.message : "Couldn't load jobs. Please try again."} action={<Button onClick={async () => { boundary.reset(); await queryClient.resetQueries({ queryKey: ["jobs"] }); await router.invalidate(); }}><RotateCcw className="size-4" />Try again</Button>} />;
 }
 
 function JobsSkeleton() {

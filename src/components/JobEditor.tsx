@@ -57,7 +57,7 @@ export function JobEditor({ job, onClose, onSaved }: { job: Job | null; onClose:
               <div className="flex gap-2">
                 <Popover open={calendarOpen} onOpenChange={setCalendarOpen}>
                   <PopoverTrigger asChild><Button id="job-deadline" type="button" variant="outline" className="min-w-0 flex-1 justify-start font-normal"><CalendarIcon className="size-4 text-muted-foreground" />{date ? format(date, "PPP") : "No deadline"}</Button></PopoverTrigger>
-                  <PopoverContent className="w-auto p-0" align="start"><Calendar mode="single" selected={date} defaultMonth={date} onSelect={(selected) => { setDate(selected); setDeadlineChanged(true); setCalendarOpen(false); }} autoFocus className="pointer-events-auto p-3" /></PopoverContent>
+                  <PopoverContent className="w-auto p-0" align="start"><Calendar mode="single" selected={date} {...(date ? { defaultMonth: date } : {})} onSelect={(selected) => { setDate(selected); setDeadlineChanged(true); setCalendarOpen(false); }} autoFocus className="pointer-events-auto p-3" /></PopoverContent>
                 </Popover>
                 {date && <Button type="button" variant="ghost" size="icon" aria-label="Remove deadline" title="Remove deadline" onClick={() => { setDate(undefined); setDeadlineChanged(true); }}><X className="size-4" /></Button>}
               </div>
