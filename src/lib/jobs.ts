@@ -12,7 +12,19 @@ export const jobFieldsSchema = z.object({
 export type JobFields = z.infer<typeof jobFieldsSchema>;
 export const saveJobSchema = jobFieldsSchema.extend({ id: z.uuid().optional() });
 export const jobStatusSchema = z.object({ id: z.uuid(), status: z.enum(["open", "closed"]) });
-export const listJobsSchema = z.object({ showRetired: z.boolean(), page: z.number().int().min(1).max(100000) });
+export const jobFilterSchema = z.enum(["live", "retired", "all"]);
+export type JobFilter = z.infer<typeof jobFilterSchema>;
+export const listJobsSchema = z.object({ filter: jobFilterSchema, page: z.number().int().min(1).max(100000) });
+
+export function jobFilterExpression(filter: JobFilter, now: string): string | null {
+  if (filter === "live") return `and(status.eq.open,or(closes_at.is.null,closes_at.gt.${now}))`;
+  if (filter === "retired") return `status.eq.closed,closes_at.lte.${now}`;
+  return null;
+}
+
+export function jobMatchesFilter(job: Pick<Job, "status" | "closes_at">, filter: JobFilter, now = Date.now()): boolean {
+  return filter === "all" || (filter === "live" ? isLiveJob(job, now) : !isLiveJob(job, now));
+}
 
 export function deadlineAtEndOfDay(date: Date | undefined): string | null {
   if (!date) return null;

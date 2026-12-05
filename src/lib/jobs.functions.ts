@@ -1,6 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { JOBS_PAGE_SIZE, jobError, jobInsert, jobStatusSchema, listJobsSchema, saveJobSchema } from "@/lib/jobs";
+import { JOBS_PAGE_SIZE, jobError, jobFilterExpression, jobInsert, jobStatusSchema, listJobsSchema, saveJobSchema } from "@/lib/jobs";
 
 export const listJobs = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
@@ -9,9 +9,8 @@ export const listJobs = createServerFn({ method: "POST" })
     let query = context.supabase.from("jobs")
       .select("id,owner_id,title,description,location,status,closes_at,created_at,owner:profiles!jobs_owner_id_fkey(full_name,email)", { count: "exact" })
       .order("created_at", { ascending: false }).order("id", { ascending: false });
-    if (!data.showRetired) {
-      query = query.eq("status", "open").or(`closes_at.is.null,closes_at.gt.${new Date().toISOString()}`);
-    }
+    const filter = jobFilterExpression(data.filter, new Date().toISOString());
+    if (filter) query = query.or(filter);
     const start = (data.page - 1) * JOBS_PAGE_SIZE;
     const result = await query.range(start, start + JOBS_PAGE_SIZE - 1);
     if (result.error) throw new Error(jobError(result.error, "load"));
