@@ -9,5 +9,10 @@
 - [x] Admin-only Users page with tabs, search and create-user dialog.
 - [ ] Verify signed-in user creation: no admin test session available.
 
+## Candidate side
+- [x] Open jobs page with search, Apply dialog and Applied badge.
+- [x] My applications with candidate-facing stage labels.
+- [ ] Verify signed-in applying: no candidate test session available.
+
 ## Earlier verification
 - [ ] Verify signed-in Jobs tab navigation: blocked because this user-managed Supabase project cannot provide a test session.

@@ -10,7 +10,7 @@ describe("Role-based navigation", () => {
     expect(navigationForRole("recruiter").map((item) => item.to)).toEqual(["/jobs", "/board"]);
   });
 
-  it("shows job seekers only My applications", () => {
-    expect(navigationForRole("job_seeker").map((item) => item.to)).toEqual(["/my-applications"]);
+  it("shows job seekers Open jobs and My applications", () => {
+    expect(navigationForRole("job_seeker").map((item) => item.to)).toEqual(["/open-jobs", "/my-applications"]);
   });
 });

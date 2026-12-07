@@ -15,6 +15,7 @@ import { Route as LoginRouteImport } from './routes/login'
 import { Route as AuthenticatedBoardRouteImport } from './routes/_authenticated/board'
 import { Route as AuthenticatedJobsRouteImport } from './routes/_authenticated/jobs'
 import { Route as AuthenticatedMyApplicationsRouteImport } from './routes/_authenticated/my-applications'
+import { Route as AuthenticatedOpenJobsRouteImport } from './routes/_authenticated/open-jobs'
 import { Route as AuthenticatedUsersRouteImport } from './routes/_authenticated/users'
 
 const IndexRoute = IndexRouteImport.update({
@@ -47,6 +48,11 @@ const AuthenticatedMyApplicationsRoute =
     path: '/my-applications',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AuthenticatedOpenJobsRoute = AuthenticatedOpenJobsRouteImport.update({
+  id: '/open-jobs',
+  path: '/open-jobs',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AuthenticatedUsersRoute = AuthenticatedUsersRouteImport.update({
   id: '/users',
   path: '/users',
@@ -59,6 +65,7 @@ export interface FileRoutesByFullPath {
   '/board': typeof AuthenticatedBoardRoute
   '/jobs': typeof AuthenticatedJobsRoute
   '/my-applications': typeof AuthenticatedMyApplicationsRoute
+  '/open-jobs': typeof AuthenticatedOpenJobsRoute
   '/users': typeof AuthenticatedUsersRoute
 }
 export interface FileRoutesByTo {
@@ -67,6 +74,7 @@ export interface FileRoutesByTo {
   '/board': typeof AuthenticatedBoardRoute
   '/jobs': typeof AuthenticatedJobsRoute
   '/my-applications': typeof AuthenticatedMyApplicationsRoute
+  '/open-jobs': typeof AuthenticatedOpenJobsRoute
   '/users': typeof AuthenticatedUsersRoute
 }
 export interface FileRoutesById {
@@ -77,13 +85,28 @@ export interface FileRoutesById {
   '/_authenticated/board': typeof AuthenticatedBoardRoute
   '/_authenticated/jobs': typeof AuthenticatedJobsRoute
   '/_authenticated/my-applications': typeof AuthenticatedMyApplicationsRoute
+  '/_authenticated/open-jobs': typeof AuthenticatedOpenJobsRoute
   '/_authenticated/users': typeof AuthenticatedUsersRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/login' | '/board' | '/jobs' | '/my-applications' | '/users'
+  fullPaths:
+    | '/'
+    | '/login'
+    | '/board'
+    | '/jobs'
+    | '/my-applications'
+    | '/open-jobs'
+    | '/users'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/login' | '/board' | '/jobs' | '/my-applications' | '/users'
+  to:
+    | '/'
+    | '/login'
+    | '/board'
+    | '/jobs'
+    | '/my-applications'
+    | '/open-jobs'
+    | '/users'
   id:
     | '__root__'
     | '/'
@@ -92,6 +115,7 @@ export interface FileRouteTypes {
     | '/_authenticated/board'
     | '/_authenticated/jobs'
     | '/_authenticated/my-applications'
+    | '/_authenticated/open-jobs'
     | '/_authenticated/users'
   fileRoutesById: FileRoutesById
 }
@@ -145,6 +169,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedMyApplicationsRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/open-jobs': {
+      id: '/_authenticated/open-jobs'
+      path: '/open-jobs'
+      fullPath: '/open-jobs'
+      preLoaderRoute: typeof AuthenticatedOpenJobsRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/users': {
       id: '/_authenticated/users'
       path: '/users'
@@ -159,6 +190,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedBoardRoute: typeof AuthenticatedBoardRoute
   AuthenticatedJobsRoute: typeof AuthenticatedJobsRoute
   AuthenticatedMyApplicationsRoute: typeof AuthenticatedMyApplicationsRoute
+  AuthenticatedOpenJobsRoute: typeof AuthenticatedOpenJobsRoute
   AuthenticatedUsersRoute: typeof AuthenticatedUsersRoute
 }
 
@@ -166,6 +198,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedBoardRoute: AuthenticatedBoardRoute,
   AuthenticatedJobsRoute: AuthenticatedJobsRoute,
   AuthenticatedMyApplicationsRoute: AuthenticatedMyApplicationsRoute,
+  AuthenticatedOpenJobsRoute: AuthenticatedOpenJobsRoute,
   AuthenticatedUsersRoute: AuthenticatedUsersRoute,
 }
 

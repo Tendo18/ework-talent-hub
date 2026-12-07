@@ -6,6 +6,7 @@ import {
   FileText,
   LogOut,
   Menu,
+  Search,
   UsersRound,
   type LucideIcon,
 } from "lucide-react";
@@ -49,6 +50,7 @@ const NAV_ICONS: Record<AppPath, LucideIcon> = {
   "/jobs": BriefcaseBusiness,
   "/board": Columns3,
   "/users": UsersRound,
+  "/open-jobs": Search,
   "/my-applications": FileText,
 };
 

@@ -1,6 +1,6 @@
 import type { Role } from "@/lib/auth";
 
-export type AppPath = "/jobs" | "/board" | "/users" | "/my-applications";
+export type AppPath = "/jobs" | "/board" | "/users" | "/open-jobs" | "/my-applications";
 
 export type NavigationItem = {
   title: string;
@@ -12,6 +12,7 @@ export const NAV_ITEMS: NavigationItem[] = [
   { title: "Jobs", to: "/jobs", roles: ["admin", "recruiter"] },
   { title: "Board", to: "/board", roles: ["admin", "recruiter"] },
   { title: "Users", to: "/users", roles: ["admin"] },
+  { title: "Open jobs", to: "/open-jobs", roles: ["job_seeker"] },
   { title: "My applications", to: "/my-applications", roles: ["job_seeker"] },
 ];
 
