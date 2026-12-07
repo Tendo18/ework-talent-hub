@@ -17,10 +17,13 @@ export const applySchema = z.object({
   job_id: z.uuid(),
   full_name: z.string().trim().min(1, "Enter your full name."),
   linkedin_url: z.string().trim().refine((v) => !v || v.startsWith("http"), "LinkedIn URL must start with http."),
+  cv_path: z.string().max(200).nullable().optional(),
 });
 export type ApplyFields = z.infer<typeof applySchema>;
 
 export function applicationInsert(fields: ApplyFields, userId: string, accountEmail: string) {
+  // Only keep a CV path that sits in the applicant's own storage folder.
+  const ownCvPath = fields.cv_path && fields.cv_path.startsWith(`${userId}/`) ? fields.cv_path : null;
   return {
     job_id: fields.job_id,
     applicant_id: userId,
@@ -28,6 +31,7 @@ export function applicationInsert(fields: ApplyFields, userId: string, accountEm
     email: accountEmail,
     linkedin_url: fields.linkedin_url || null,
     stage: "applied" as const,
+    ...(ownCvPath ? { cv_path: ownCvPath } : {}),
   };
 }
 
