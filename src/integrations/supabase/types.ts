@@ -174,6 +174,7 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      has_applied_to: { Args: { j_id: string }; Returns: boolean }
       is_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
       job_is_live: {
         Args: { j_closes_at: string; j_status: string }
