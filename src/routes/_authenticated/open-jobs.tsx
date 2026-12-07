@@ -69,7 +69,7 @@ function OpenJobsPage() {
     </div>
     <div className="relative max-w-sm">
       <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-      <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search title or location" className="pl-9" aria-label="Search jobs" />
+      <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search title, company or location" className="pl-9" aria-label="Search jobs" />
     </div>
     {jobs.length === 0 ? (
       <div className="rounded-xl border bg-card px-6 py-12 text-center shadow-soft">
@@ -80,6 +80,7 @@ function OpenJobsPage() {
       <div className="grid gap-4 md:grid-cols-2">
         {jobs.map((job) => <article key={job.id} className="flex flex-col rounded-xl border bg-card p-5 shadow-soft">
           <h3 className="font-display text-lg font-bold leading-6">{job.title}</h3>
+          {job.company && <p className="mt-0.5 text-sm font-medium text-muted-foreground">{job.company}</p>}
           <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground">
             <span className="inline-flex items-center gap-1.5"><MapPin className="size-4" />{job.location || "Location not specified"}</span>
             <span className="inline-flex items-center gap-1.5"><CalendarClock className="size-4" />{deadline(job.closes_at)}</span>
@@ -100,7 +101,7 @@ function OpenJobsPage() {
       <DialogContent className="max-h-[85vh] overflow-y-auto bg-card sm:max-w-lg">
         <DialogHeader className="text-left">
           <DialogTitle className="font-display text-xl font-bold">{reading.title}</DialogTitle>
-          <DialogDescription>{reading.location || "Location not specified"} · {deadline(reading.closes_at)}</DialogDescription>
+          <DialogDescription>{reading.company ? `${reading.company} · ` : ""}{reading.location || "Location not specified"} · {deadline(reading.closes_at)}</DialogDescription>
         </DialogHeader>
         <p className="whitespace-pre-line text-sm leading-6">{reading.description}</p>
         {!applied.has(reading.id) && <div className="flex justify-end"><Button size="sm" onClick={() => { setApplying(reading); setReading(null); }}>Apply</Button></div>}

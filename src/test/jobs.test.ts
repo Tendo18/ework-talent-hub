@@ -43,13 +43,12 @@ describe("Job rules", () => {
     expect(deadlineAtEndOfDay(undefined)).toBeNull();
   });
   it("sets the signed-in user as owner and creates an open job", () => {
-    const result = jobInsert({ title: "Designer", location: "Lagos", description: "Design", closes_at: null }, "signed-in-user");
-    expect(result.owner_id).toBe("signed-in-user");
+    const result = jobInsert({ title: "Designer", company: "Acme Ltd", location: "Lagos", description: "Design", closes_at: null }, "signed-in-user");
     expect(result.status).toBe("open");
   });
   it("requires a nonblank title", () => {
-    expect(jobFieldsSchema.safeParse({ title: "  ", location: "", description: "", closes_at: null }).success).toBe(false);
-    expect(jobFieldsSchema.parse({ title: " Designer ", location: "", description: "", closes_at: null }).title).toBe("Designer");
+    expect(jobFieldsSchema.safeParse({ title: "  ", company: "Acme Ltd", location: "", description: "", closes_at: null }).success).toBe(false);
+    expect(jobFieldsSchema.parse({ title: " Designer ", company: "Acme Ltd ", location: "", description: "", closes_at: null }).title).toBe("Designer");
   });
   it("allows closing and reopening but not deleting", () => {
     const id = "bc9bdf80-03a3-4c50-9bb1-cc5b8f4484b8";

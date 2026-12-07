@@ -7,7 +7,7 @@ export const listOpenJobs = createServerFn({ method: "POST" })
   .handler(async ({ context }) => {
     // No filtering here: RLS decides which jobs a candidate can see.
     const [jobs, applied] = await Promise.all([
-      context.supabase.from("jobs").select("id,title,location,description,closes_at")
+      context.supabase.from("jobs").select("id,title,company,location,description,closes_at")
         .order("created_at", { ascending: false }).order("id", { ascending: false }).limit(1000),
       context.supabase.from("applications").select("job_id").eq("applicant_id", context.userId).limit(1000),
     ]);
@@ -31,7 +31,7 @@ export const listMyApplications = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
     const result = await context.supabase.from("applications")
-      .select("id,job_id,stage,created_at,job:jobs!applications_job_id_fkey(title,location)")
+      .select("id,job_id,stage,created_at,job:jobs!applications_job_id_fkey(title,company,location)")
       .eq("applicant_id", context.userId)
       .order("created_at", { ascending: false }).order("id", { ascending: false }).limit(1000);
     if (result.error) throw new Error("Couldn't load your applications. Please try again.");

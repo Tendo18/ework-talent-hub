@@ -66,6 +66,7 @@ function MyApplicationsPage() {
         return <li key={app.id} className="flex flex-col gap-3 rounded-xl border bg-card p-4 shadow-soft sm:flex-row sm:items-center sm:justify-between">
           <div className="min-w-0">
             <h3 className="font-display font-bold">{app.job?.title ?? "Job no longer listed"}</h3>
+            {app.job?.company && <p className="text-sm font-medium text-muted-foreground">{app.job.company}</p>}
             <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
               <span className="inline-flex items-center gap-1"><MapPin className="size-3.5" />{app.job?.location || "Location not specified"}</span>
               {date && !Number.isNaN(date.getTime()) && <span>Applied {format(date, "MMM d, yyyy")}</span>}

@@ -10,8 +10,8 @@ export const CANDIDATE_STAGE_LABELS: Record<BoardStage, string> = {
   rejected: "Not selected",
 };
 
-export type OpenJob = { id: string; title: string; location: string | null; description: string | null; closes_at: string | null };
-export type MyApplication = { id: string; job_id: string; stage: string; created_at: string | null; job: { title: string; location: string | null } | null };
+export type OpenJob = { id: string; title: string; company?: string | null; location: string | null; description: string | null; closes_at: string | null };
+export type MyApplication = { id: string; job_id: string; stage: string; created_at: string | null; job: { title: string; company?: string | null; location: string | null } | null };
 
 export const applySchema = z.object({
   job_id: z.uuid(),
@@ -40,5 +40,10 @@ export function applyError(error: { code?: string }): string {
 export function searchOpenJobs(jobs: OpenJob[], search: string): OpenJob[] {
   const q = search.trim().toLocaleLowerCase();
   if (!q) return jobs;
-  return jobs.filter((j) => j.title.toLocaleLowerCase().includes(q) || (j.location ?? "").toLocaleLowerCase().includes(q));
+  return jobs.filter(
+    (j) =>
+      j.title.toLocaleLowerCase().includes(q) ||
+      (j.company ?? "").toLocaleLowerCase().includes(q) ||
+      (j.location ?? "").toLocaleLowerCase().includes(q),
+  );
 }
