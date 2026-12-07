@@ -5,6 +5,7 @@ export type Job = Tables<"jobs"> & { owner: { full_name: string | null; email: s
 export const JOBS_PAGE_SIZE = 25;
 export const jobFieldsSchema = z.object({
   title: z.string().trim().min(1, "Enter a job title."),
+  company: z.string().trim().min(1, "Enter your company's name."),
   location: z.string().trim(),
   description: z.string().trim(),
   closes_at: z.iso.datetime().nullable(),

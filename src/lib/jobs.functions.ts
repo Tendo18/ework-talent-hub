@@ -7,7 +7,7 @@ export const listJobs = createServerFn({ method: "POST" })
   .inputValidator(listJobsSchema)
   .handler(async ({ data, context }) => {
     let query = context.supabase.from("jobs")
-      .select("id,owner_id,title,description,location,status,closes_at,created_at,owner:profiles!jobs_owner_id_fkey(full_name,email)", { count: "exact" })
+      .select("id,owner_id,title,description,location,company,status,closes_at,created_at,owner:profiles!jobs_owner_id_fkey(full_name,email)", { count: "exact" })
       .order("created_at", { ascending: false }).order("id", { ascending: false });
     const filter = jobFilterExpression(data.filter, new Date().toISOString());
     if (filter) query = query.or(filter);
