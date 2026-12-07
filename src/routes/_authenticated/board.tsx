@@ -1,11 +1,12 @@
 import { createFileRoute, useRouter, type ErrorComponentProps } from "@tanstack/react-router";
-import { useMutation, useQueryClient, useQueryErrorResetBoundary, useSuspenseQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient, useQueryErrorResetBoundary, useSuspenseQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useState } from "react";
-import { Check, FileText, Linkedin, Loader2, MoreHorizontal, Plus, RotateCcw, Search, SearchX, UsersRound } from "lucide-react";
+import { Check, FileText, Linkedin, Loader2, MoreHorizontal, Plus, RotateCcw, Search, SearchX, Sparkles, UsersRound } from "lucide-react";
 import { format } from "date-fns";
 import { toast } from "sonner";
 import { RoleGate } from "@/components/RoleGate";
+import { AssessmentDialog } from "@/components/AssessmentDialog";
 import { CandidateDialog } from "@/components/CandidateDialog";
 import { ErrorBox } from "@/components/FullScreenState";
 import { Button } from "@/components/ui/button";
@@ -15,6 +16,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { supabase } from "@/integrations/supabase/client";
+import { parseAssessment, scoreClasses, type Assessment } from "@/lib/assessment";
 import { useAuth } from "@/lib/auth";
 import { boardQueryOptions } from "@/lib/board-query";
 import { setCandidateStage } from "@/lib/board.functions";
@@ -76,12 +78,14 @@ function dateLabel(value: string | null) {
   return Number.isNaN(date.getTime()) ? "No date" : format(date, "MMM d, yyyy");
 }
 
-function CandidateCard({ candidate, jobTitle, pending, disabled, onMove }: {
+function CandidateCard({ candidate, jobTitle, assessment, pending, disabled, onMove, onAssess }: {
   candidate: BoardCandidate;
   jobTitle: string;
+  assessment: Assessment | null;
   pending: boolean;
   disabled: boolean;
   onMove: (stage: BoardStage) => void;
+  onAssess: () => void;
 }) {
   const cvPath = candidate.cv_path ?? null;
   return <article className="rounded-lg border bg-card p-3 transition-shadow duration-150 hover:shadow-soft">
@@ -97,9 +101,10 @@ function CandidateCard({ candidate, jobTitle, pending, disabled, onMove }: {
     </div>
     <p className="mt-1 line-clamp-2 break-words text-xs leading-5 text-muted-foreground">{jobTitle}</p>
     <div className="mt-3 flex items-center justify-between gap-2 border-t pt-2.5 text-xs text-muted-foreground">
-      <div className="flex items-center gap-1">
+      <div className="flex flex-wrap items-center gap-1">
         {candidate.linkedin_url && <a href={candidate.linkedin_url} target="_blank" rel="noreferrer" className="inline-flex size-7 items-center justify-center rounded-md text-primary hover:bg-primary-soft" aria-label={`Open ${candidate.full_name}'s LinkedIn profile`} title="LinkedIn profile"><Linkedin className="size-4" /></a>}
         {cvPath && <button type="button" onClick={() => { openCv(cvPath).catch((error: unknown) => toast.error(error instanceof Error ? error.message : "Couldn't open this CV.")); }} className="inline-flex h-7 items-center gap-1 rounded-md px-2 font-medium text-primary hover:bg-primary-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" aria-label={`View ${candidate.full_name}'s CV`} title="View CV"><FileText className="size-4" />CV</button>}
+        {cvPath && <button type="button" onClick={onAssess} className="inline-flex h-7 items-center gap-1 rounded-md px-2 font-medium text-primary hover:bg-primary-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" aria-label={`AI review for ${candidate.full_name}`} title="AI review of the CV"><Sparkles className="size-4" />{assessment ? <span className={cn("rounded-full px-1.5 text-[11px] font-bold", scoreClasses(assessment.score))}>{assessment.score}</span> : "AI"}</button>}
       </div>
       <time dateTime={candidate.created_at ?? undefined}>{dateLabel(candidate.created_at)}</time>
     </div>
@@ -112,8 +117,30 @@ function BoardContent({ userId }: { userId: string }) {
   const [jobFilter, setJobFilter] = useState("all");
   const [search, setSearch] = useState("");
   const [adding, setAdding] = useState(false);
+  const [assessing, setAssessing] = useState<BoardCandidate | null>(null);
   const move = useServerFn(setCandidateStage);
   const queryKey = ["board", userId] as const;
+
+  // AI assessments live in application_private. The database rules decide which rows this user can read.
+  const assessmentsQuery = useQuery({
+    queryKey: ["assessments", userId],
+    queryFn: async () => {
+      const { data: rows, error } = await supabase
+        .from("application_private")
+        .select("application_id,ai_assessment")
+        .not("ai_assessment", "is", null)
+        .limit(1000);
+      if (error) throw new Error("Couldn't load AI assessments.");
+      const byApplication = new Map<string, Assessment>();
+      for (const row of rows ?? []) {
+        const parsed = parseAssessment(row.ai_assessment);
+        if (parsed) byApplication.set(row.application_id, parsed);
+      }
+      return byApplication;
+    },
+  });
+  const assessments = assessmentsQuery.data;
+
   const moveMutation = useMutation({
     mutationFn: move,
     onMutate: async ({ data: input }) => {
@@ -166,7 +193,7 @@ function BoardContent({ userId }: { userId: string }) {
           return <section key={stage} className="rounded-xl border bg-secondary/40" aria-labelledby={`stage-${stage}`}>
             <header className={cn("m-2 flex items-center justify-between gap-2 rounded-lg px-3 py-2.5", STAGE_STYLES[stage])}><h3 id={`stage-${stage}`} className="text-sm font-bold">{STAGE_LABELS[stage]}</h3><span className="rounded-full border border-current/10 px-2 py-0.5 text-xs font-bold">{stageCandidates.length}</span></header>
             <div className="min-h-40 space-y-2 p-2 pt-0">
-              {stageCandidates.length ? stageCandidates.map((candidate) => <CandidateCard key={candidate.id} candidate={candidate} jobTitle={jobTitles.get(candidate.job_id) ?? "Unavailable job"} pending={moveMutation.isPending && moveMutation.variables?.data.id === candidate.id} disabled={moveMutation.isPending} onMove={(nextStage) => moveMutation.mutate({ data: { id: candidate.id, stage: nextStage } })} />) : <div className="flex min-h-28 items-center justify-center rounded-lg border border-dashed px-3 text-center text-xs text-muted-foreground">No candidates</div>}
+              {stageCandidates.length ? stageCandidates.map((candidate) => <CandidateCard key={candidate.id} candidate={candidate} jobTitle={jobTitles.get(candidate.job_id) ?? "Unavailable job"} assessment={assessments?.get(candidate.id) ?? null} pending={moveMutation.isPending && moveMutation.variables?.data.id === candidate.id} disabled={moveMutation.isPending} onMove={(nextStage) => moveMutation.mutate({ data: { id: candidate.id, stage: nextStage } })} onAssess={() => setAssessing(candidate)} />) : <div className="flex min-h-28 items-center justify-center rounded-lg border border-dashed px-3 text-center text-xs text-muted-foreground">No candidates</div>}
             </div>
           </section>;
         })}
@@ -174,5 +201,6 @@ function BoardContent({ userId }: { userId: string }) {
     </div>}
 
     {adding && <CandidateDialog jobs={data.jobs} onClose={() => setAdding(false)} onSaved={async () => { await queryClient.invalidateQueries({ queryKey }); toast.success("Candidate added"); }} />}
+    {assessing && <AssessmentDialog applicationId={assessing.id} candidateName={assessing.full_name} jobTitle={jobTitles.get(assessing.job_id) ?? "this job"} existing={assessments?.get(assessing.id) ?? null} onClose={() => setAssessing(null)} onDone={() => queryClient.invalidateQueries({ queryKey: ["assessments", userId] })} />}
   </section>;
 }
