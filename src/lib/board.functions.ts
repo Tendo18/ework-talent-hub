@@ -11,7 +11,7 @@ import {
 } from "@/lib/board";
 
 const PAGE_SIZE = 1000;
-const CandidateColumns = "id,job_id,full_name,email,linkedin_url,stage,created_at";
+const CandidateColumns = "id,job_id,full_name,email,linkedin_url,cv_path,stage,created_at";
 
 function normalizeCandidate(row: Omit<BoardCandidate, "stage"> & { stage: string }): BoardCandidate {
   return { ...row, stage: boardStageSchema.parse(row.stage) };
@@ -54,8 +54,10 @@ export const addCandidate = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator(addCandidateSchema)
   .handler(async ({ data, context }) => {
+    // Only keep a CV path that sits in the caller's own storage folder.
+    const ownCvPath = data.cv_path && data.cv_path.startsWith(`${context.userId}/`) ? data.cv_path : null;
     const result = await context.supabase.from("applications")
-      .insert(candidateInsert(data)).select(CandidateColumns).single();
+      .insert(candidateInsert({ ...data, cv_path: ownCvPath })).select(CandidateColumns).single();
     if (result.error) throw new Error(boardError(result.error, "save"));
     return normalizeCandidate(result.data);
   });

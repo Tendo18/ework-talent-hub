@@ -21,6 +21,7 @@ export type BoardCandidate = {
   full_name: string;
   email: string;
   linkedin_url: string | null;
+  cv_path?: string | null;
   stage: BoardStage;
   created_at: string | null;
 };
@@ -32,13 +33,21 @@ export const addCandidateSchema = z.object({
   email: z.string().trim().pipe(z.email("Enter a valid email address.")),
   linkedin_url: z.string().trim()
     .refine((value) => !value || value.startsWith("http"), "LinkedIn URL must start with http."),
+  cv_path: z.string().max(200).nullable().optional(),
 });
 export type AddCandidateFields = z.infer<typeof addCandidateSchema>;
 
 export const candidateStageSchema = z.object({ id: z.uuid(), stage: boardStageSchema });
 
 export function candidateInsert(fields: AddCandidateFields): TablesInsert<"applications"> {
-  return { ...fields, linkedin_url: fields.linkedin_url || null, applicant_id: null, stage: "applied" };
+  const { cv_path, ...rest } = fields;
+  return {
+    ...rest,
+    linkedin_url: rest.linkedin_url || null,
+    applicant_id: null,
+    stage: "applied",
+    ...(cv_path ? { cv_path } : {}),
+  };
 }
 
 export function filterCandidates(candidates: BoardCandidate[], jobId: string, search: string): BoardCandidate[] {

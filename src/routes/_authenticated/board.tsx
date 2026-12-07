@@ -2,7 +2,7 @@ import { createFileRoute, useRouter, type ErrorComponentProps } from "@tanstack/
 import { useMutation, useQueryClient, useQueryErrorResetBoundary, useSuspenseQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useState } from "react";
-import { Check, Linkedin, Loader2, MoreHorizontal, Plus, RotateCcw, Search, SearchX, UsersRound } from "lucide-react";
+import { Check, FileText, Linkedin, Loader2, MoreHorizontal, Plus, RotateCcw, Search, SearchX, UsersRound } from "lucide-react";
 import { format } from "date-fns";
 import { toast } from "sonner";
 import { RoleGate } from "@/components/RoleGate";
@@ -19,6 +19,7 @@ import { useAuth } from "@/lib/auth";
 import { boardQueryOptions } from "@/lib/board-query";
 import { setCandidateStage } from "@/lib/board.functions";
 import { BOARD_STAGES, STAGE_LABELS, filterCandidates, moveCandidateInBoard, type BoardCandidate, type BoardData, type BoardStage } from "@/lib/board";
+import { openCv } from "@/lib/cv";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/_authenticated/board")({
@@ -82,6 +83,7 @@ function CandidateCard({ candidate, jobTitle, pending, disabled, onMove }: {
   disabled: boolean;
   onMove: (stage: BoardStage) => void;
 }) {
+  const cvPath = candidate.cv_path ?? null;
   return <article className="rounded-lg border bg-card p-3 transition-shadow duration-150 hover:shadow-soft">
     <div className="flex items-start justify-between gap-2">
       <h3 className="min-w-0 break-words font-display text-sm font-bold leading-5">{candidate.full_name}</h3>
@@ -95,7 +97,10 @@ function CandidateCard({ candidate, jobTitle, pending, disabled, onMove }: {
     </div>
     <p className="mt-1 line-clamp-2 break-words text-xs leading-5 text-muted-foreground">{jobTitle}</p>
     <div className="mt-3 flex items-center justify-between gap-2 border-t pt-2.5 text-xs text-muted-foreground">
-      {candidate.linkedin_url ? <a href={candidate.linkedin_url} target="_blank" rel="noreferrer" className="inline-flex size-7 items-center justify-center rounded-md text-primary hover:bg-primary-soft" aria-label={`Open ${candidate.full_name}'s LinkedIn profile`} title="LinkedIn profile"><Linkedin className="size-4" /></a> : <span />}
+      <div className="flex items-center gap-1">
+        {candidate.linkedin_url && <a href={candidate.linkedin_url} target="_blank" rel="noreferrer" className="inline-flex size-7 items-center justify-center rounded-md text-primary hover:bg-primary-soft" aria-label={`Open ${candidate.full_name}'s LinkedIn profile`} title="LinkedIn profile"><Linkedin className="size-4" /></a>}
+        {cvPath && <button type="button" onClick={() => { openCv(cvPath).catch((error: unknown) => toast.error(error instanceof Error ? error.message : "Couldn't open this CV.")); }} className="inline-flex h-7 items-center gap-1 rounded-md px-2 font-medium text-primary hover:bg-primary-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" aria-label={`View ${candidate.full_name}'s CV`} title="View CV"><FileText className="size-4" />CV</button>}
+      </div>
       <time dateTime={candidate.created_at ?? undefined}>{dateLabel(candidate.created_at)}</time>
     </div>
   </article>;
