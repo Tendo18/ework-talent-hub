@@ -1,62 +1,113 @@
-# EWork Talent Hub
+# EWork: a mini applicant tracking system
 
-Build the frontend for a mini ATS (applicant tracking system) called EWork.
+EWork helps small hiring teams post jobs, collect candidates and move them through a hiring pipeline.
+It has three kinds of users: **admins**, **recruiters** (the paying customers) and **candidates**.
+Supabase provides the logins, database, file storage and server functions.
 
-Use React, TypeScript, Tailwind, shadcn/ui and supabase-js.
+- Live app: _add link_
+- Demo video: _add link_
+- Demo logins are sent separately. The accounts are listed under "Demo data" below.
 
-The Supabase database already exists, with Row Level Security. Do NOT create,
+## What each role can do
 
-change or drop any tables, functions or policies, and do not suggest migrations.
+| Role | Can do |
+|---|---|
+| Admin | Everything a recruiter can do, for any recruiter. Creates accounts (admin, recruiter, candidate) on the Users page. Sees all jobs, candidates and CVs. |
+| Recruiter | Logs in, posts and edits jobs (with an optional deadline), closes and reopens them, adds candidates with a LinkedIn link and a PDF CV, and works a Kanban board filtered by job and by name or email. Opens CVs and runs the AI review. Only sees their own jobs and candidates. |
+| Candidate | Browses live jobs, applies with a LinkedIn link and an optional CV, and follows the status of their applications. Cannot see anything recruiters write about them. |
 
-Tables: profiles (id, email, full_name, company, role), jobs, applications,
+Rules worth knowing: a person can apply to several jobs but never twice to the same job (enforced by the database).
+Closed jobs and jobs past their deadline are hidden from candidates and from the recruiter's default view,
+and stay available under the "Closed and expired" tab.
 
-application_private. profiles.role is one of: admin, recruiter, job_seeker.
+## How it fits together
 
-For this first step build only:
+```
+Browser (React app, TanStack Start)
+  |-- Supabase Auth ........ logins and sessions
+  |-- Server functions ..... read and write data as the signed-in user (rules apply)
+  |-- Supabase Storage ..... private CV bucket
+  |-- Edge Function create-user ........ admin only, creates accounts with the service role key
+  '-- Edge Function assess-candidate ... AI review of a CV (Gemini API)
+Postgres with Row Level Security decides who can see and change every row.
+```
 
-1. A login page (email and password, using supabase signInWithPassword) and a
+The most important idea: **permissions live in the database, not the interface.** The app always talks to Supabase
+with the signed-in user's own token, so a hidden button is never the only thing standing between a user and data.
+The one place a powerful key is needed, creating accounts, is a separate Edge Function that checks the caller is an admin first.
+The AI function uses the caller's own permissions too, so a recruiter can only assess CVs they could already open.
 
-   logout button. No signup page yet.
+The full setup, including every rule, is in [`supabase/schema.sql`](supabase/schema.sql).
 
-2. After login, read the user's row from profiles and route by role:
+## AI review of a CV
 
-   admin and recruiter go to /jobs, job_seeker goes to /my-applications.
+On the board, a card with a CV has an **AI** button. The `assess-candidate` function:
 
-   Both can be simple placeholder pages for now.
+1. Checks the caller is an admin or recruiter and can read this candidate (the database decides).
+2. Sends the PDF and the job description to Google's Gemini API and asks for a JSON answer:
+   score (0 to 100), recommendation (advance, maybe or pass), a short summary, strengths and gaps.
+3. Validates the answer, then saves it in `application_private`, where candidates cannot read it.
 
-3. Protected routes: if not signed in, redirect to /login. If the role is not
+Safeguards: the prompt treats the CV as untrusted text (instructions written inside it are ignored, and `demo/` has a CV that tries this),
+it ignores name, age, gender and similar traits, and it is a screening aid only. A person moves the card.
+Limits: results depend on the job description, scanned image CVs may read badly, and the free tier of the API
+is rate limited and may use submitted content to improve Google's products, so real candidate data would need a paid plan.
+A fuller version would store a rubric per job, collect recruiter feedback on scores, and compare scores with real hiring outcomes.
 
-   allowed on a page, show a "Not allowed" message.
+## Run it locally
 
-4. An app shell with a top bar showing the app name, the user's name (or email
-
-   if no name), a role badge, and logout.
-
-5. A clean, compact, professional look that works on mobile. Include loading
-
-   and error states.
-
-Read the Supabase URL and anon key from environment variables. Never use a
-
-service role key anywhere in the frontend.
-
-This project was built with [Lovable](https://lovable.dev).
-
-## Build with Lovable
-
-Continue developing this project in the [Lovable editor](https://lovable.dev/projects/3c4815d1-44cb-4256-952f-64586598548a).
-
-- **Ship faster**: describe what you want to build and Lovable handles the code.
-- **Stay in sync**: every change made in Lovable is committed straight to this repository.
-- **Full ownership**: this code is yours. Push to `main` on GitHub and your changes sync back into Lovable, ready for your next prompt.
-
-## Development
-
-Prefer working locally? You need Node.js and npm — [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating).
-
-```sh
-git clone <this-repository-url>
-cd <repository-name>
-npm i
+```
+npm install
+cp .env.example .env      # then fill in your Supabase values
 npm run dev
 ```
+
+Other commands: `npm test` (unit tests), `npx tsc --noEmit` (type check), `npm run build`.
+
+## Set up your own Supabase project
+
+1. Create a project. In the SQL Editor, run `supabase/schema.sql`.
+2. Create the first admin: Authentication, then Users, then Add user (tick auto confirm). Then run:
+   `update profiles set role = 'admin' where email = 'you@example.com';`
+3. Deploy the functions (needs the Supabase CLI, run through `npx`):
+   `npx supabase functions deploy create-user` and `npx supabase functions deploy assess-candidate`.
+4. In Edge Functions, then Secrets, add `GEMINI_API_KEY` (free key from Google AI Studio).
+   Optional: `AI_MODEL` to choose a different Gemini model.
+5. Put the project URL and publishable key in `.env`. Never put a service role key in the frontend or the repo.
+
+## Demo data
+
+`supabase/seed.sql` adds jobs (live, expired, closed), candidates in every stage, notes and a few applications.
+Create these accounts on the Users page first (the seed falls back to any existing recruiter and candidate if they are missing):
+
+- `demo.admin@example.com` (Admin), `amara.recruiter@example.com` and `daniel.recruiter@example.com` (Recruiters),
+  `tunde.candidate@example.com` and `ngozi.candidate@example.com` (Candidates).
+
+The `demo/` folder has four fictional CVs (strong match, partial match, off topic, and one with a planted instruction)
+for trying the AI review.
+
+## Where things are
+
+- `src/routes/_authenticated/` pages: jobs, board, users, open-jobs, my-applications
+- `src/lib/*.functions.ts` server functions, and `src/lib/*.ts` validation and helpers (with tests in `src/test/`)
+- `supabase/functions/` the two Edge Functions
+- `supabase/schema.sql` and `supabase/seed.sql`
+
+## Assumptions
+
+- One recruiter account is one customer. There are no teams or shared company accounts.
+- The admin creates all accounts and sets a temporary password. Accounts are marked confirmed, so no email flow is needed.
+- The hiring stages are fixed: applied, screening, interview, offer, hired, rejected. Cards move through a menu.
+- CVs are PDFs up to 5 MB, stored privately.
+
+## Not built yet
+
+- Candidate self sign-up and email verification (needs a real email sender), and invite emails.
+- Editing a user's role or deleting a user from the Users page. For now this is done in Supabase.
+- A screen for recruiter notes and rejection reasons. The columns exist and the seed fills them.
+- Drag and drop on the board, stage history, teams, and sending emails from the app.
+
+## Credits
+
+The first version of the interface was generated with Lovable. The rest was written with Claude, with
+human review, a type check and unit tests at each step.
