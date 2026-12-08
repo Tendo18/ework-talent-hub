@@ -15,6 +15,22 @@ export const createUserSchema = z.object({
 });
 export type CreateUserInput = z.output<typeof createUserSchema>;
 
+/** The two roles a user can be switched to. */
+export function otherRoles(role: Role): Role[] {
+  return ROLES.filter((r) => r !== role);
+}
+
+const DELETE_WARNING: Record<Role, string> = {
+  recruiter: "Their jobs and every candidate on those jobs will be deleted too. This can't be undone.",
+  job_seeker: "Their applications and uploaded CVs will be deleted too. This can't be undone.",
+  admin: "This admin account will be removed. This can't be undone.",
+};
+export function deleteWarning(role: Role): string {
+  return DELETE_WARNING[role];
+}
+
+export const DELETE_USER_FALLBACK = "Couldn't delete this user. Please try again.";
+
 export function filterUsers(users: UserRow[], tab: UserTab, search: string) {
   const q = search.trim().toLowerCase();
   return users.filter((u) => (tab === "all" || u.role === tab) &&
@@ -35,8 +51,7 @@ export function generatePassword(length = 12): string {
 }
 
 /** Reads { error } from a failed supabase.functions.invoke call. */
-export async function invokeErrorMessage(error: unknown): Promise<string> {
-  const fallback = "Couldn't create this user. Please try again.";
+export async function invokeErrorMessage(error: unknown, fallback = "Couldn't create this user. Please try again."): Promise<string> {
   const ctx = (error as { context?: unknown } | null)?.context;
   if (ctx instanceof Response) {
     try {

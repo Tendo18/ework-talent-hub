@@ -7,6 +7,8 @@
 
 ## Users
 - [x] Admin-only Users page with tabs, search and create-user dialog.
+- [x] Row actions: change role and delete user with confirmation.
+- [ ] Verify signed-in role change and delete: no admin test session available.
 - [ ] Verify signed-in user creation: no admin test session available.
 
 ## Candidate side

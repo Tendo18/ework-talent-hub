@@ -1,19 +1,23 @@
 import { useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Plus, Search, UsersRound } from "lucide-react";
+import { Loader2, MoreHorizontal, Plus, Search, Trash2, UsersRound } from "lucide-react";
+import { toast } from "sonner";
 import { RoleGate } from "@/components/RoleGate";
 import { RoleBadge } from "@/components/RoleBadge";
 import { CreateUserDialog } from "@/components/CreateUserDialog";
+import { DeleteUserDialog } from "@/components/DeleteUserDialog";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { useAuth } from "@/lib/auth";
+import { roleDisplayLabel, useAuth, type Role } from "@/lib/auth";
 import { usersQueryOptions } from "@/lib/users-query";
-import { countByTab, filterUsers, type UserTab } from "@/lib/users";
+import { countByTab, filterUsers, otherRoles, type UserRow, type UserTab } from "@/lib/users";
 
 export const Route = createFileRoute("/_authenticated/users")({
   head: () => ({
@@ -46,6 +50,23 @@ function UsersPage() {
   const [tab, setTab] = useState<UserTab>("all");
   const [search, setSearch] = useState("");
   const [creating, setCreating] = useState(false);
+  const [deleting, setDeleting] = useState<UserRow | null>(null);
+  const [savingId, setSavingId] = useState<string | null>(null);
+  const refresh = () => qc.invalidateQueries({ queryKey: options.queryKey });
+
+  async function changeRole(user: UserRow, role: Role) {
+    setSavingId(user.id);
+    try {
+      const { data, error } = await supabase.from("profiles").update({ role }).eq("id", user.id).select("id");
+      if (error || !data?.length) { toast.error("Couldn't change the role. Please try again."); return; }
+      toast.success(`${user.full_name || user.email} is now ${roleDisplayLabel(role)}`);
+      await refresh().catch(() => undefined);
+    } catch {
+      toast.error("Couldn't change the role. Please try again.");
+    } finally {
+      setSavingId(null);
+    }
+  }
 
   const users = query.data ?? [];
   const counts = countByTab(users);
@@ -98,7 +119,7 @@ function UsersPage() {
         <div className="overflow-x-auto rounded-xl border bg-card shadow-soft">
           <Table>
             <TableHeader>
-              <TableRow><TableHead>Name</TableHead><TableHead className="hidden sm:table-cell">Email</TableHead><TableHead>Role</TableHead><TableHead className="hidden md:table-cell">Company</TableHead><TableHead className="hidden md:table-cell">Joined</TableHead></TableRow>
+              <TableRow><TableHead>Name</TableHead><TableHead className="hidden sm:table-cell">Email</TableHead><TableHead>Role</TableHead><TableHead className="hidden md:table-cell">Company</TableHead><TableHead className="hidden md:table-cell">Joined</TableHead><TableHead className="w-16 text-right">Actions</TableHead></TableRow>
             </TableHeader>
             <TableBody>
               {visible.map((u) => (
@@ -108,6 +129,27 @@ function UsersPage() {
                   <TableCell><RoleBadge role={u.role} /></TableCell>
                   <TableCell className="hidden text-muted-foreground md:table-cell">{u.company || "—"}</TableCell>
                   <TableCell className="hidden whitespace-nowrap text-muted-foreground md:table-cell">{fmt(u.created_at)}</TableCell>
+                  <TableCell className="text-right">
+                    {u.id === profile!.id ? (
+                      <span className="pr-1 text-xs font-medium text-muted-foreground">You</span>
+                    ) : (
+                      <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                          <Button variant="ghost" size="icon" className="size-8" disabled={savingId === u.id} aria-label={`Actions for ${u.full_name || u.email}`}>
+                            {savingId === u.id ? <Loader2 className="size-4 animate-spin" /> : <MoreHorizontal className="size-4" />}
+                          </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end">
+                          <DropdownMenuLabel className="text-xs text-muted-foreground">Change role</DropdownMenuLabel>
+                          {otherRoles(u.role).map((r) => (
+                            <DropdownMenuItem key={r} onSelect={() => void changeRole(u, r)}>Make {roleDisplayLabel(r)}</DropdownMenuItem>
+                          ))}
+                          <DropdownMenuSeparator />
+                          <DropdownMenuItem className="text-destructive focus:bg-destructive/10 focus:text-destructive" onSelect={() => setDeleting(u)}><Trash2 className="size-4" />Delete user</DropdownMenuItem>
+                        </DropdownMenuContent>
+                      </DropdownMenu>
+                    )}
+                  </TableCell>
                 </TableRow>
               ))}
             </TableBody>
@@ -115,7 +157,8 @@ function UsersPage() {
         </div>
       )}
 
-      {creating && <CreateUserDialog onClose={() => setCreating(false)} onSaved={() => qc.invalidateQueries({ queryKey: options.queryKey })} />}
+      {creating && <CreateUserDialog onClose={() => setCreating(false)} onSaved={refresh} />}
+      {deleting && <DeleteUserDialog user={deleting} onClose={() => setDeleting(null)} onDeleted={refresh} />}
     </div>
   );
 }
