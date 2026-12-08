@@ -29,15 +29,19 @@ export async function removeCv(path: string): Promise<void> {
   await supabase.storage.from("cvs").remove([path]);
 }
 
-/** Opens a CV in a new tab using a link that expires after one minute. */
+/** Opens a CV in a new tab. The download runs with the user's own permissions, so the storage rules apply. */
 export async function openCv(path: string): Promise<void> {
   // Open the tab first, inside the click, so the browser's popup blocker allows it.
   const win = window.open("", "_blank");
-  const { data, error } = await supabase.storage.from("cvs").createSignedUrl(path, 60);
-  if (error || !data?.signedUrl) {
+  const { data, error } = await supabase.storage.from("cvs").download(path);
+  if (error || !data) {
     win?.close();
     throw new Error("Couldn't open this CV.");
   }
-  if (win) win.location.href = data.signedUrl;
-  else window.location.href = data.signedUrl;
+  // A blob link opens in the browser's own PDF viewer. A link served from the storage domain
+  // can be blocked there, which is why this does not use a signed URL.
+  const url = URL.createObjectURL(new Blob([data], { type: "application/pdf" }));
+  if (win) win.location.href = url;
+  else window.location.href = url;
+  setTimeout(() => URL.revokeObjectURL(url), 5 * 60_000);
 }
